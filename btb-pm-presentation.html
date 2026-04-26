@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTB Investor Growth — PM Assignment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:          #E8E8E8;
+            --navy:        #1C2340;
+            --navy-mid:    #2A3356;
+            --navy-light:  rgba(28,35,64,0.08);
+            --mint:        #5BC8A8;
+            --mint-light:  rgba(91,200,168,0.12);
+            --mint-border: rgba(91,200,168,0.3);
+            --white:       #FFFFFF;
+            --text:        #1C2340;
+            --text-muted:  #6B7A8D;
+            --text-subtle: #9AAAB8;
+            --border:      rgba(28,35,64,0.12);
+            --shadow:      0 2px 20px rgba(28,35,64,0.08);
+            --shadow-lg:   0 8px 40px rgba(28,35,64,0.12);
+            --red:         #E05252;
+            --red-light:   rgba(224,82,82,0.08);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body {
+            width:100%; height:100%; overflow:hidden;
+            background:var(--bg);
+            font-family:'Plus Jakarta Sans',sans-serif;
+            color:var(--text); -webkit-font-smoothing:antialiased;
+        }
+
+        /* ── Progress ── */
+        .progress { position:fixed; top:0; left:72px; right:0; height:3px; z-index:300; background:linear-gradient(90deg,var(--mint),#3DBFA0); transition:width .5s cubic-bezier(.4,0,.2,1); }
+
+        /* ── Sidebar ── */
+        .sidebar { position:fixed; top:0; left:0; width:72px; height:100vh; background:var(--navy); z-index:200; display:flex; flex-direction:column; align-items:center; padding:20px 0; gap:20px; }
+        .sidebar-logo { width:38px; height:38px; border-radius:9px; background:var(--mint); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:var(--navy); }
+        .sidebar-divider { width:32px; height:1px; background:rgba(255,255,255,.1); }
+        .sidebar-dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.2); transition:background .2s; cursor:pointer; }
+        .sidebar-dot.active { background:var(--mint); }
+
+        /* ── Topbar ── */
+        .topbar { position:fixed; top:0; left:72px; right:0; height:60px; background:var(--bg); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 48px; z-index:150; }
+        .topbar-brand { font-size:18px; font-weight:800; color:var(--navy); letter-spacing:-.4px; }
+        .topbar-brand span { font-weight:300; }
+        .topbar-sub { font-size:10px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--text-subtle); }
+        .topbar-badge { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--navy); background:var(--mint); padding:5px 12px; border-radius:20px; }
+
+        /* ── Slides ── */
+        .slide { position:absolute; top:60px; left:72px; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:36px 60px 52px; opacity:0; transform:translateY(16px); transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1); pointer-events:none; }
+        .slide.active { opacity:1; transform:translateY(0); pointer-events:all; }
+        .slide.exit   { opacity:0; transform:translateY(-16px); }
+
+        /* ── Nav ── */
+        .nav { position:fixed; bottom:22px; left:72px; right:0; display:flex; align-items:center; justify-content:center; gap:10px; z-index:200; }
+        .nav-btn { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--border); background:var(--white); color:var(--navy); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; box-shadow:var(--shadow); }
+        .nav-btn:hover { background:var(--navy); color:var(--white); border-color:var(--navy); }
+        .nav-btn svg { width:13px; height:13px; }
+        .counter { font-size:12px; font-weight:700; color:var(--text-muted); min-width:44px; text-align:center; background:var(--white); border:1.5px solid var(--border); padding:6px 14px; border-radius:20px; box-shadow:var(--shadow); }
+
+        /* ── Shared ── */
+        .card { background:var(--white); border-radius:20px; border:1px solid var(--border); box-shadow:var(--shadow); }
+        .eyebrow { font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--mint); margin-bottom:10px; }
+        .h1 { font-size:clamp(40px,5vw,68px); font-weight:800; line-height:1.06; color:var(--navy); letter-spacing:-.03em; }
+        .h1 em { font-style:italic; font-weight:300; }
+        .h2 { font-size:clamp(24px,2.8vw,40px); font-weight:700; line-height:1.15; color:var(--navy); letter-spacing:-.02em; }
+        .rule { width:36px; height:3px; background:var(--mint); border-radius:2px; margin:12px 0; }
+        .rule.c { margin:12px auto; }
+
+        /* ── Thread connector (builds on previous) ── */
+        .thread {
+            display:inline-flex; align-items:center; gap:8px;
+            font-size:11px; font-weight:600; color:var(--text-subtle);
+            background:var(--bg); border:1px solid var(--border);
+            padding:4px 12px; border-radius:20px; margin-bottom:14px;
+        }
+        .thread::before { content:'↳'; color:var(--mint); font-size:12px; }
+
+        /* ════ S1 TITLE ════ */
+        .s1-box { text-align:center; max-width:800px; padding:60px 72px; border-radius:24px; }
+        .s1-pills { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:26px 0 0; }
+        .s1-p { font-size:13px; font-weight:600; padding:8px 20px; border-radius:20px; background:var(--navy); color:var(--white); }
+
+        /* ════ S2 CONTEXT ════ */
+        .s2-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%; max-width:980px; }
+        .s2-desc { font-size:16px; line-height:1.75; font-weight:400; color:var(--text-muted); margin-bottom:22px; }
+        .s2-goal { display:flex; align-items:center; gap:20px; padding:22px 26px; border-radius:14px; background:var(--navy); }
+        .s2-goal-num { font-size:56px; font-weight:800; color:var(--mint); line-height:1; }
+        .s2-goal-label { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.5); }
+        .s2-goal-sub { font-size:14px; font-weight:500; color:rgba(255,255,255,.8); margin-top:3px; }
+        .s2-sec { font-size:10px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--text-subtle); margin-bottom:10px; }
+        .s2-list { list-style:none; margin-bottom:20px; }
+        .s2-list li { font-size:14px; color:var(--text); padding:9px 0; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; line-height:1.45; }
+        .s2-list li:last-child { border-bottom:none; }
+        .s2-list li::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--mint); flex-shrink:0; }
+
+        /* ════ S3 JOURNEY ════ */
+        .s3-box { width:100%; max-width:1000px; padding:32px 40px; border-radius:20px; }
+        .funnel-row { display:flex; align-items:center; justify-content:center; margin:28px 0 52px; }
+        .f-stage { display:flex; flex-direction:column; align-items:center; position:relative; }
+        .f-box { height:68px; min-width:108px; padding:0 12px; display:flex; align-items:center; justify-content:center; text-align:center; background:var(--bg); border:1.5px solid var(--border); border-radius:12px; font-size:12px; font-weight:600; color:var(--text); line-height:1.35; }
+        .f-box.hot { border-color:var(--mint); background:var(--mint-light); color:var(--navy); }
+        .f-box.goal { border-color:var(--navy); background:var(--navy); color:var(--white); font-weight:700; box-shadow:0 4px 16px rgba(28,35,64,.25); }
+        .f-arr { width:22px; height:2px; flex-shrink:0; background:var(--border); position:relative; }
+        .f-arr::after { content:''; position:absolute; right:-1px; top:-4px; border-left:7px solid var(--border); border-top:5px solid transparent; border-bottom:5px solid transparent; }
+        .f-badge { position:absolute; bottom:-40px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:9px; font-weight:700; color:var(--navy); background:var(--mint); padding:2px 8px; border-radius:6px; }
+        .f-badge::before { content:''; display:block; width:1px; height:8px; background:var(--mint); margin:0 auto 2px; }
+        .s3-legend { display:flex; gap:18px; justify-content:center; }
+        .leg { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:500; color:var(--text-muted); }
+        .leg-box { width:18px; height:12px; border-radius:4px; border:1.5px solid; }
+
+        /* ════ S4 OPPORTUNITIES ════ */
+        .s4-wrap { width:100%; max-width:1000px; }
+        .opp-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:16px; }
+        .opp-grid-4 { grid-template-columns:repeat(4,1fr); }
+        .opp-card { padding:24px 20px; position:relative; border-radius:18px; transition:box-shadow .2s; }
+        .opp-card:hover { box-shadow:var(--shadow-lg); }
+        .opp-card.top { border-color:var(--navy) !important; }
+        .opp-n { font-size:72px; font-weight:800; color:var(--navy-light); position:absolute; top:2px; right:14px; line-height:1; user-select:none; }
+        .opp-card.top .opp-n { color:rgba(28,35,64,.1); }
+        .opp-badge { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--navy); background:var(--mint); padding:3px 9px; border-radius:20px; display:inline-block; margin-bottom:12px; }
+        .opp-title { font-size:18px; font-weight:700; color:var(--navy); margin-bottom:8px; line-height:1.25; }
+        .opp-desc { font-size:13px; line-height:1.65; color:var(--text-muted); margin-bottom:12px; }
+        .opp-seg { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mint); border-top:1px solid var(--border); padding-top:10px; }
+        .opp-deferred { opacity:.6; border-style:dashed !important; }
+        .opp-badge-deferred { background:var(--bg) !important; color:var(--text-muted) !important; border:1px solid var(--border); }
+
+        /* ════ S5 MATRIX ════ */
+        .s5-wrap { display:grid; grid-template-columns:400px 1fr; gap:20px; width:100%; max-width:980px; align-items:center; }
+        .matrix-outer { position:relative; width:100%; height:300px; }
+        .matrix-area { position:absolute; top:32px; left:48px; right:10px; bottom:32px; }
+        .mx-grid { position:absolute; inset:0; display:grid; grid-template:1fr 1fr/1fr 1fr; border:1.5px solid var(--border); border-radius:10px; overflow:hidden; }
+        .mx-grid div { border:1px solid var(--border); }
+        .mx-grid div:nth-child(1) { background:rgba(91,200,168,.06); }
+        .mx-y { position:absolute; left:0; top:32px; bottom:32px; width:48px; display:flex; align-items:center; justify-content:center; }
+        .mx-y span { font-size:8px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-subtle); writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; }
+        .mx-x { position:absolute; bottom:0; left:48px; right:10px; height:32px; display:flex; align-items:center; justify-content:center; }
+        .mx-x span { font-size:8px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-subtle); }
+        .m-dot { position:absolute; border-radius:50%; transform:translate(-50%,-50%); }
+        .m-lbl { position:absolute; white-space:nowrap; font-size:10px; font-weight:700; }
+        .s5-right { display:flex; flex-direction:column; gap:10px; }
+        .s5-item { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:12px; }
+        .s5-item.a1 { background:var(--navy); }
+        .s5-item.a2 { background:var(--white); border:1px solid var(--border); }
+        .s5-item.a3 { background:var(--bg); border:1px solid var(--border); }
+        .s5-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+        .s5-name { font-size:13px; font-weight:700; margin-bottom:2px; }
+        .s5-item.a1 .s5-name { color:var(--white); }
+        .s5-item.a2 .s5-name,.s5-item.a3 .s5-name { color:var(--navy); }
+        .s5-why { font-size:12px; line-height:1.45; }
+        .s5-item.a1 .s5-why { color:rgba(255,255,255,.55); }
+        .s5-item.a2 .s5-why,.s5-item.a3 .s5-why { color:var(--text-muted); }
+        .s5-verdict { margin-top:4px; padding:14px 16px; border-radius:12px; background:var(--mint-light); border:1px solid var(--mint-border); font-size:13px; color:var(--navy); line-height:1.6; }
+        .s5-constraints { margin-top:10px; padding:14px 16px; border-radius:12px; background:var(--white); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px; }
+        .s5-c-title { font-size:9px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--text-subtle); margin-bottom:2px; }
+        .s5-c-row { display:flex; gap:10px; align-items:flex-start; }
+        .s5-c-tag { font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--navy); background:var(--bg); border:1px solid var(--border); padding:2px 7px; border-radius:5px; white-space:nowrap; flex-shrink:0; margin-top:1px; }
+        .s5-c-text { font-size:11px; line-height:1.5; color:var(--text-muted); }
+
+        /* ════ S6 PROBLEM ════ */
+        .s6-wrap { width:100%; max-width:960px; }
+        .s6-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:16px; }
+        .s6-cell { padding:26px 22px; border-radius:18px; }
+        .s6-cell:first-child { border-top:3px solid var(--mint) !important; }
+        .s6-icon { font-size:24px; margin-bottom:12px; }
+        .s6-lbl { font-size:10px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--text-subtle); margin-bottom:8px; }
+        .s6-body { font-size:14px; line-height:1.75; font-weight:400; color:var(--text-muted); }
+        .s6-body strong { font-weight:700; color:var(--navy); }
+
+        /* ════ S7 MOCKUP ════ */
+        .s7-wrap { display:grid; grid-template-columns:1fr 360px; gap:20px; width:100%; max-width:1040px; align-items:start; }
+        .s7-left { display:flex; flex-direction:column; gap:14px; }
+        .s7-feat { display:flex; gap:12px; align-items:flex-start; padding:16px 18px; border-radius:14px; }
+        .s7-num { width:30px; height:30px; border-radius:8px; background:var(--navy); color:var(--mint); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex-shrink:0; }
+        .s7-ft { font-size:14px; font-weight:700; color:var(--navy); margin-bottom:3px; }
+        .s7-fd { font-size:12px; color:var(--text-muted); line-height:1.55; }
+
+        /* ── Mockup ── */
+        .mockup { background:var(--white); border-radius:16px; border:1px solid var(--border); box-shadow:var(--shadow-lg); overflow:hidden; }
+        .mockup-topbar { background:var(--navy); padding:10px 14px; display:flex; align-items:center; gap:6px; }
+        .mockup-dot { width:8px; height:8px; border-radius:50%; }
+        .mockup-title { font-size:10px; font-weight:600; color:rgba(255,255,255,.5); margin-left:6px; letter-spacing:.06em; }
+        .mockup-body { padding:16px; }
+        .mockup-product-name { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:2px; }
+        .mockup-product-sub { font-size:10px; color:var(--text-subtle); margin-bottom:12px; }
+        .mockup-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+        .mockup-stat { background:var(--bg); border-radius:8px; padding:8px 10px; }
+        .mockup-stat-val { font-size:16px; font-weight:800; color:var(--navy); }
+        .mockup-stat-lbl { font-size:9px; color:var(--text-subtle); font-weight:600; letter-spacing:.06em; margin-top:1px; }
+        .mockup-divider { height:1px; background:var(--border); margin:12px 0; }
+        .mockup-section-title { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--mint); margin-bottom:8px; }
+
+        /* Liquidity score */
+        .liq-score { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+        .liq-bars { display:flex; gap:3px; }
+        .liq-bar { width:18px; height:8px; border-radius:3px; }
+        .liq-bar.filled { background:var(--mint); }
+        .liq-bar.empty { background:var(--border); }
+        .liq-label { font-size:11px; font-weight:700; color:var(--navy); }
+        .liq-sub { font-size:10px; color:var(--text-muted); }
+
+        /* Timeline */
+        .timeline { margin-bottom:10px; }
+        .timeline-track { position:relative; height:6px; background:var(--border); border-radius:3px; margin:8px 0 4px; }
+        .timeline-fill { position:absolute; left:0; top:0; height:100%; background:var(--mint); border-radius:3px; width:55%; }
+        .timeline-marker { position:absolute; top:-5px; left:55%; transform:translateX(-50%); width:16px; height:16px; border-radius:50%; background:var(--navy); border:2px solid var(--white); box-shadow:0 0 0 2px var(--navy); }
+        .timeline-labels { display:flex; justify-content:space-between; font-size:9px; color:var(--text-subtle); font-weight:600; }
+        .timeline-now { color:var(--mint); font-weight:700; }
+
+        /* Secondary market badge */
+        .sec-market { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:var(--mint-light); border:1px solid var(--mint-border); border-radius:8px; margin-bottom:10px; }
+        .sec-market-label { font-size:11px; font-weight:600; color:var(--navy); }
+        .sec-market-badge { font-size:9px; font-weight:700; color:var(--navy); background:var(--mint); padding:2px 7px; border-radius:20px; }
+
+        /* FAQ */
+        .mockup-faq { background:var(--bg); border-radius:8px; padding:9px 11px; cursor:pointer; }
+        .mockup-faq-q { font-size:11px; font-weight:600; color:var(--navy); display:flex; justify-content:space-between; align-items:center; }
+        .mockup-faq-q::after { content:'›'; color:var(--mint); font-size:14px; }
+        .mockup-faq-a { font-size:10px; color:var(--text-muted); margin-top:6px; line-height:1.5; }
+
+        /* ════ S8 MEASUREMENT ════ */
+        .s8-wrap { width:100%; max-width:960px; }
+        .s8-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+        .s8-cell { padding:20px 22px; border-radius:16px; }
+        .s8-cell.hl { background:var(--navy) !important; border-color:var(--navy) !important; }
+        .s8-cell.full { grid-column:1/-1; }
+        .s8-lbl { font-size:10px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; margin-bottom:8px; }
+        .s8-cell.hl .s8-lbl { color:rgba(255,255,255,.4); }
+        .s8-cell:not(.hl) .s8-lbl { color:var(--text-subtle); }
+        .s8-kpi { font-size:20px; font-weight:700; margin-bottom:4px; }
+        .s8-cell.hl .s8-kpi { color:var(--white); }
+        .s8-cell:not(.hl) .s8-kpi { color:var(--navy); }
+        .s8-kd { font-size:13px; line-height:1.5; }
+        .s8-cell.hl .s8-kd { color:rgba(255,255,255,.6); }
+        .s8-cell:not(.hl) .s8-kd { color:var(--text-muted); }
+        .s8-body { font-size:13px; color:var(--text-muted); line-height:1.65; }
+        .s8-body strong { font-weight:700; color:var(--navy); }
+        .s8-ab { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+        .s8-group { padding:12px 14px; border-radius:10px; font-size:12px; line-height:1.55; }
+        .s8-group.ctrl { background:var(--bg); border:1px solid var(--border); color:var(--text-muted); }
+        .s8-group.treat { background:var(--navy); color:rgba(255,255,255,.7); }
+        .s8-gl { font-size:9px; font-weight:700; letter-spacing:.16em; margin-bottom:5px; }
+        .s8-group.ctrl .s8-gl { color:var(--text-subtle); }
+        .s8-group.treat .s8-gl { color:var(--mint); }
+        .s8-note { margin-top:8px; font-size:10px; color:var(--text-subtle); font-weight:500; }
+
+        /* ════ S9 NOT PRIORITIZED ════ */
+        .s9-wrap { width:100%; max-width:920px; }
+        .s9-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+        .s9-no { padding:26px; border-radius:18px; background:var(--white); border:1.5px solid rgba(220,80,80,.2); }
+        .s9-badge-no { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--red); background:var(--red-light); border:1px solid rgba(224,82,82,.2); padding:3px 9px; border-radius:20px; display:inline-block; margin-bottom:10px; }
+        .s9-no-title { font-size:19px; font-weight:700; color:var(--navy); margin-bottom:5px; }
+        .s9-no-sub { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+        .s9-no-body { font-size:13px; color:var(--text-muted); line-height:1.72; }
+        .s9-no-body strong { font-weight:700; color:var(--navy); }
+        .s9-yes { padding:26px; border-radius:18px; background:var(--navy); }
+        .s9-badge-yes { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--navy); background:var(--mint); padding:3px 9px; border-radius:20px; display:inline-block; margin-bottom:10px; }
+        .s9-yes-title { font-size:19px; font-weight:700; color:var(--white); margin-bottom:5px; }
+        .s9-yes-sub { font-size:12px; color:rgba(255,255,255,.45); margin-bottom:14px; }
+        .s9-yes-body { font-size:13px; color:rgba(255,255,255,.65); line-height:1.72; }
+        .s9-yes-body strong { font-weight:700; color:var(--white); }
+
+        /* ════ S10 WHY ════ */
+        .s10-wrap { width:100%; max-width:880px; }
+        .s10-list { margin-top:16px; background:var(--white); border-radius:18px; border:1px solid var(--border); box-shadow:var(--shadow); overflow:hidden; }
+        .s10-pt { display:flex; gap:18px; align-items:flex-start; padding:18px 24px; border-bottom:1px solid var(--border); }
+        .s10-pt:last-child { border-bottom:none; }
+        .s10-ico { width:34px; height:34px; border-radius:9px; background:var(--navy); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:var(--mint); flex-shrink:0; }
+        .s10-title { font-size:14px; font-weight:700; color:var(--navy); margin-bottom:3px; }
+        .s10-body { font-size:13px; color:var(--text-muted); line-height:1.6; }
+        .s10-body strong { color:var(--mint); font-weight:700; }
+
+        /* ════ S11 SUMMARY ════ */
+        .s11-wrap { text-align:center; max-width:760px; }
+        .s11-list { display:flex; flex-direction:column; gap:10px; margin:20px 0; text-align:left; }
+        .s11-row { display:flex; align-items:flex-start; gap:14px; padding:16px 20px; border-radius:12px; }
+        .s11-row.top { background:var(--navy); }
+        .s11-row.rest { background:var(--white); border:1.5px solid var(--border); box-shadow:var(--shadow); }
+        .s11-n { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex-shrink:0; }
+        .s11-row.top .s11-n { background:var(--mint); color:var(--navy); }
+        .s11-row.rest .s11-n { background:var(--bg); border:1px solid var(--border); color:var(--text-muted); }
+        .s11-t { font-size:14px; line-height:1.5; padding-top:4px; }
+        .s11-row.top .s11-t { color:rgba(255,255,255,.8); }
+        .s11-row.top .s11-t strong { color:var(--white); font-weight:700; }
+        .s11-row.rest .s11-t { color:var(--text-muted); }
+        .s11-row.rest .s11-t strong { color:var(--navy); font-weight:700; }
+        .s11-close { font-size:16px; font-style:italic; font-weight:300; color:var(--text-muted); line-height:1.7; }
+
+        /* ════ S11 RE-ENGAGEMENT ════ */
+        .s11r-wrap { width:100%; max-width:1040px; }
+        .s11r-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:16px; margin-bottom:16px; }
+        .s11r-card { padding:18px 18px 14px; border-radius:16px; display:flex; flex-direction:column; gap:8px; }
+        .s11r-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+        .s11r-label { font-size:13px; font-weight:700; color:var(--navy); }
+        .s11r-body { font-size:12px; line-height:1.6; color:var(--text-muted); flex:1; }
+        .s11r-tag { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--mint); border-top:1px solid var(--border); padding-top:8px; margin-top:auto; }
+        .s11r-live { border-color:var(--mint-border) !important; }
+        .s11r-footer { text-align:center; font-size:13px; font-weight:600; color:var(--text-muted); background:var(--navy); color:rgba(255,255,255,.7); padding:12px 24px; border-radius:12px; }
+        .s11r-footer strong { color:var(--mint); }
+    </style>
+</head>
+<body>
+    <div class="progress" id="prog"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">BTB</div>
+        <div class="sidebar-divider"></div>
+        <div id="dots"></div>
+    </div>
+
+    <div class="topbar">
+        <div>
+            <div class="topbar-brand">Be The Bank<span>,</span></div>
+            <div class="topbar-sub">BTB Israel · PM Assignment</div>
+        </div>
+        <span class="topbar-badge">Investor Growth 2026</span>
+    </div>
+
+    <!-- ══ S1 — TITLE ══ -->
+    <div class="slide active" id="s1">
+        <div class="s1-box card">
+            <p class="eyebrow" style="margin-bottom:16px;">Investor Growth 2026</p>
+            <h1 class="h1">From <em>Registration</em><br>to Funded.</h1>
+            <div class="s1-pills">
+                <span class="s1-p">3 Opportunities</span>
+                <span class="s1-p">Prioritization</span>
+                <span class="s1-p">Product Proposal</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S2 — CONTEXT ══ -->
+    <div class="slide" id="s2">
+        <div style="width:100%;max-width:980px;">
+            <h2 class="h2">BTB wants +70% new investor capital by end of 2026.</h2>
+            <div class="rule"></div>
+            <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">To get there, we need to understand <strong style="color:var(--navy);">why investors don't fund</strong> — and where exactly that happens.</p>
+            <div class="s2-grid">
+                <div class="card" style="padding:28px;">
+                    <p class="s2-desc">BTB is Israel's leading P2P lending platform. Investors fund structured credit products for businesses and real estate — and earn interest in return.</p>
+                    <div class="s2-goal">
+                        <div class="s2-goal-num">+70%</div>
+                        <div>
+                            <div class="s2-goal-label">2026 Goal</div>
+                            <div class="s2-goal-sub">New investor capital</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" style="padding:28px;">
+                    <div class="s2-sec">Known friction areas</div>
+                    <ul class="s2-list">
+                        <li>Perceived risk vs. perceived return imbalance</li>
+                        <li>Liquidity anxiety — fear of capital lock-in</li>
+                        <li>External trust friction on social media pre-funnel</li>
+                    </ul>
+                    <div class="s2-sec">Constraints we operate within</div>
+                    <ul class="s2-list" style="margin-bottom:0;">
+                        <li>Financial Regulation</li>
+                        <li>Mandatory Disclosures</li>
+                        <li>Trust Sensitivity &amp; Product Complexity</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S3 — JOURNEY ══ -->
+    <div class="slide" id="s3">
+        <div class="s3-box card">
+            <div class="thread">Given those friction areas — here's where they show up in the journey</div>
+            <h2 class="h2">Three points where investors drop off</h2>
+            <div class="rule"></div>
+            <div class="funnel-row">
+                <div class="f-stage"><div class="f-box">Awareness</div></div>
+                <div class="f-arr"></div>
+                <div class="f-stage">
+                    <div class="f-box hot">Registration</div>
+                    <div class="f-badge">⚠ Trust Drop</div>
+                </div>
+                <div class="f-arr"></div>
+                <div class="f-stage">
+                    <div class="f-box hot">KYC &amp;<br>Onboarding</div>
+                    <div class="f-badge">⚠ Complexity</div>
+                </div>
+                <div class="f-arr"></div>
+                <div class="f-stage"><div class="f-box">Product<br>Discovery</div></div>
+                <div class="f-arr"></div>
+                <div class="f-stage">
+                    <div class="f-box hot">Investment<br>Decision</div>
+                    <div class="f-badge">⚠ Liquidity Fear</div>
+                </div>
+                <div class="f-arr"></div>
+                <div class="f-stage"><div class="f-box goal">Funded ★</div></div>
+            </div>
+            <div class="s3-legend">
+                <div class="leg"><div class="leg-box" style="border-color:var(--border);background:var(--bg);"></div>Normal step</div>
+                <div class="leg"><div class="leg-box" style="border-color:var(--mint);background:var(--mint-light);"></div>Friction point</div>
+                <div class="leg"><div class="leg-box" style="border-color:var(--navy);background:var(--navy);"></div>Goal</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S4 — OPPORTUNITIES ══ -->
+    <div class="slide" id="s4">
+        <div class="s4-wrap">
+            <div class="thread">Each friction point maps to a product opportunity</div>
+            <h2 class="h2">3 Opportunities Identified</h2>
+            <div class="rule"></div>
+            <div class="opp-grid">
+                <div class="opp-card card top">
+                    <div class="opp-n">1</div>
+                    <div class="opp-badge">Top Priority</div>
+                    <div class="opp-title">Liquidity Dashboard</div>
+                    <p class="opp-desc">Investors are ready to fund — but freeze at the investment decision because they can't answer "what if I need this money back?"</p>
+                    <div class="opp-seg">Funnel: Investment Decision</div>
+                </div>
+                <div class="opp-card card">
+                    <div class="opp-n">2</div>
+                    <div class="opp-title">Pre-Funnel Social Trust</div>
+                    <p class="opp-desc">Before registering, people Google BTB and find little/mixed info. They lose confidence before they even start.</p>
+                    <div class="opp-seg">Funnel: Awareness → Registration</div>
+                </div>
+                <div class="opp-card card">
+                    <div class="opp-n">3</div>
+                    <div class="opp-title">Yield Confidence Gap</div>
+                    <p class="opp-desc">Investors compare BTB to stocks or ETFs and feel the return doesn't justify the risk — a framing problem, not a performance one.</p>
+                    <div class="opp-seg">Funnel: Product Discovery</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S5 — PRIORITIZATION ══ -->
+    <div class="slide" id="s5">
+        <div class="s5-wrap">
+            <div>
+                <div class="thread">Now — which one do we bet on?</div>
+                <h2 class="h2">Prioritization Matrix</h2>
+                <div class="rule"></div>
+                <div class="card" style="padding:18px;">
+                    <div class="matrix-outer">
+                        <div class="mx-y"><span>Impact on New Capital ↑</span></div>
+                        <div class="mx-x"><span>Implementation Effort →</span></div>
+                        <div class="matrix-area">
+                            <div class="mx-grid"><div></div><div></div><div></div><div></div></div>
+                            <div style="position:absolute;top:5px;left:5px;font-size:7px;letter-spacing:.1em;color:var(--text-subtle);font-weight:600;">HIGH IMPACT</div>
+                            <div style="position:absolute;bottom:5px;right:5px;font-size:7px;letter-spacing:.1em;color:var(--text-subtle);font-weight:600;">LOW IMPACT</div>
+                            <div style="position:absolute;left:52%;top:17%;">
+                                <div class="m-dot" style="width:18px;height:18px;background:var(--navy);box-shadow:0 0 0 5px rgba(28,35,64,.12);"></div>
+                                <div class="m-lbl" style="top:-22px;left:50%;transform:translateX(-50%);color:var(--navy);background:var(--mint);padding:2px 7px;border-radius:5px;font-weight:700;">Liquidity ★</div>
+                            </div>
+                            <div style="position:absolute;left:18%;top:24%;">
+                                <div class="m-dot" style="width:13px;height:13px;background:var(--mint-light);border:2px solid var(--mint);"></div>
+                                <div class="m-lbl" style="top:16px;left:50%;transform:translateX(-50%);color:var(--text-muted);font-weight:600;">Social Trust</div>
+                            </div>
+                            <div style="position:absolute;left:79%;top:54%;">
+                                <div class="m-dot" style="width:13px;height:13px;background:var(--bg);border:2px solid var(--border);"></div>
+                                <div class="m-lbl" style="top:16px;left:50%;transform:translateX(-50%);color:var(--text-subtle);font-weight:600;">Risk-Return</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="s5-right">
+                    <div class="s5-item a1">
+                        <div class="s5-dot" style="background:var(--mint);"></div>
+                        <div>
+                            <div class="s5-name">① Liquidity Dashboard</div>
+                            <div class="s5-why">Targets the last step before money enters the platform. Highest direct impact, achievable effort.</div>
+                        </div>
+                    </div>
+                    <div class="s5-item a2">
+                        <div class="s5-dot" style="background:var(--mint-light);border:2px solid var(--mint);"></div>
+                        <div>
+                            <div class="s5-name">② Social Trust Signals</div>
+                            <div class="s5-why">Low effort quick win, but helps acquisition — not the activation gap we have today.</div>
+                        </div>
+                    </div>
+                    <div class="s5-item a3">
+                        <div class="s5-dot" style="background:var(--bg);border:2px solid var(--border);"></div>
+                        <div>
+                            <div class="s5-name">③ Yield Confidence Gap</div>
+                            <div class="s5-why">Valuable long-term, but high effort and slow to show results.</div>
+                        </div>
+                    </div>
+                    <div class="s5-verdict"><strong style="color:var(--navy);">Winner:</strong> #1 directly unblocks the funded state from the existing pipeline — no new users needed.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S6 — PROBLEM ══ -->
+    <div class="slide" id="s6">
+        <div class="s6-wrap">
+            <div class="thread">Opportunity #1 selected — let's define the problem precisely</div>
+            <h2 class="h2">Liquidity Dashboard</h2>
+            <div class="rule"></div>
+            <div class="s6-grid">
+                <div class="s6-cell card">
+                    <div class="s6-icon">🎯</div>
+                    <div class="s6-lbl">Problem Statement</div>
+                    <p class="s6-body">KYC-complete investors — who've already cleared the highest trust barrier — are not converting to a first investment. They are financially ready but <strong>cognitively stuck:</strong> they cannot assess when or how they could exit, so they don't commit.</p>
+                </div>
+                <div class="s6-cell card">
+                    <div class="s6-icon">👥</div>
+                    <div class="s6-lbl">Who</div>
+                    <p class="s6-body">First-time investors, <strong>ages 35–55</strong>, with <strong>50K–500K ILS</strong>. They have experience with liquid instruments — savings accounts, stocks, mutual funds — and mentally compare BTB to those. They're not uncommitted. <strong>They're uncertain.</strong></p>
+                </div>
+                <div class="s6-cell card">
+                    <div class="s6-icon">🔍</div>
+                    <div class="s6-lbl">Root Cause</div>
+                    <p class="s6-body">P2P lending has no everyday analogy. Bank deposit = withdraw anytime. Stock = sell tomorrow. P2P = fixed term, installments, secondary market exit. When investors can't map a new product to something familiar, they default to inaction. <strong>This is a cognitive gap — not a trust problem.</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S7 — SOLUTION + MOCKUP ══ -->
+    <div class="slide" id="s7">
+        <div class="s7-wrap">
+            <div>
+                <div class="thread">Problem defined — here's what we build to solve it</div>
+                <h2 class="h2">Liquidity Dashboard</h2>
+                <div class="rule"></div>
+                <div class="s7-left">
+                    <div class="s7-feat card">
+                        <div class="s7-num">1</div>
+                        <div>
+                            <div class="s7-ft">Visual Liquidity Timeline</div>
+                            <div class="s7-fd">Shows exactly when funds are accessible, per product — in plain language.</div>
+                        </div>
+                    </div>
+                    <div class="s7-feat card">
+                        <div class="s7-num">2</div>
+                        <div>
+                            <div class="s7-ft">Liquidity Score (1–5)</div>
+                            <div class="s7-fd">A scannable exit-accessibility rating, just like a risk score.</div>
+                        </div>
+                    </div>
+                    <div class="s7-feat card">
+                        <div class="s7-num">3</div>
+                        <div>
+                            <div class="s7-ft">Secondary Market Indicator</div>
+                            <div class="s7-fd">Real-time badge showing if early exit via secondary market is available.</div>
+                        </div>
+                    </div>
+                    <div class="s7-feat card">
+                        <div class="s7-num">4</div>
+                        <div>
+                            <div class="s7-ft">"What If I Need It Sooner?" FAQ</div>
+                            <div class="s7-fd">Interactive simulator turning the #1 fear into a confidence moment.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mockup -->
+            <div class="mockup">
+                <div class="mockup-topbar">
+                    <div class="mockup-dot" style="background:#FF5F57;"></div>
+                    <div class="mockup-dot" style="background:#FFBD2E;"></div>
+                    <div class="mockup-dot" style="background:#28C840;"></div>
+                    <span class="mockup-title">btbisrael.co.il · Invest · Product Detail</span>
+                </div>
+                <div class="mockup-body">
+                    <div class="mockup-product-name">Business Loan Portfolio — Grade A</div>
+                    <div class="mockup-product-sub">Diversified · 24-month term · Auto-distributed</div>
+                    <div class="mockup-stats">
+                        <div class="mockup-stat">
+                            <div class="mockup-stat-val" style="color:var(--mint);">8.2%</div>
+                            <div class="mockup-stat-lbl">Expected Yield</div>
+                        </div>
+                        <div class="mockup-stat">
+                            <div class="mockup-stat-val">24mo</div>
+                            <div class="mockup-stat-lbl">Term</div>
+                        </div>
+                    </div>
+
+                    <div class="mockup-divider"></div>
+                    <div class="mockup-section-title">Liquidity Overview</div>
+
+                    <!-- Score -->
+                    <div class="liq-score">
+                        <div class="liq-bars">
+                            <div class="liq-bar filled"></div>
+                            <div class="liq-bar filled"></div>
+                            <div class="liq-bar filled"></div>
+                            <div class="liq-bar empty"></div>
+                            <div class="liq-bar empty"></div>
+                        </div>
+                        <div>
+                            <div class="liq-label">Liquidity Score: 3 / 5</div>
+                            <div class="liq-sub">Moderate — partial exit available from month 12</div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="timeline">
+                        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:var(--navy);">
+                            <span>When can I access funds?</span>
+                        </div>
+                        <div class="timeline-track">
+                            <div class="timeline-fill"></div>
+                            <div class="timeline-marker"></div>
+                        </div>
+                        <div class="timeline-labels">
+                            <span class="timeline-now">Now</span>
+                            <span>Month 12 — partial</span>
+                            <span>Month 24 — full</span>
+                        </div>
+                    </div>
+
+                    <!-- Secondary market -->
+                    <div class="sec-market">
+                        <span class="sec-market-label">🔄 Secondary Market</span>
+                        <span class="sec-market-badge">Available now</span>
+                    </div>
+
+                    <!-- FAQ -->
+                    <div class="mockup-faq">
+                        <div class="mockup-faq-q">What if I need my money sooner?</div>
+                        <div class="mockup-faq-a">You can list your position on the secondary market at any time. Average listing-to-sale time: 3 days. No penalty fees.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S8 — MEASUREMENT ══ -->
+    <div class="slide" id="s8">
+        <div class="s8-wrap">
+            <div class="thread">Solution designed — now, how do we know if it works?</div>
+            <h2 class="h2">Measurement &amp; Experiment</h2>
+            <div class="rule"></div>
+            <div class="s8-grid">
+                <div class="s8-cell card hl">
+                    <div class="s8-lbl">Primary KPI</div>
+                    <div class="s8-kpi">30-Day Activation Rate</div>
+                    <div class="s8-kd">% of KYC-complete investors who invest within 30 days &nbsp;·&nbsp; <strong style="color:var(--mint);">Target: +25% lift</strong></div>
+                </div>
+                <div class="s8-cell card">
+                    <div class="s8-lbl">Guardrail KPI</div>
+                    <div class="s8-kpi">Avg. Investment Amount</div>
+                    <div class="s8-kd">Must not drop — we want more investors funding, not smaller amounts from anxiety reduction.</div>
+                </div>
+                <div class="s8-cell card">
+                    <div class="s8-lbl">Key Risk</div>
+                    <div class="s8-body">Oversimplifying liquidity may set <strong>unrealistic expectations.</strong> Every UI string needs legal review. <strong>Legal co-designs from day 1.</strong></div>
+                </div>
+                <div class="s8-cell card">
+                    <div class="s8-lbl">Secondary Signal</div>
+                    <div class="s8-body">Drop-off rate at the investment step + post-investment NPS — confirms users moved past the decision screen and felt good about it.</div>
+                </div>
+                <div class="s8-cell card full">
+                    <div class="s8-lbl">A/B Test Design</div>
+                    <div class="s8-ab">
+                        <div class="s8-group ctrl">
+                            <div class="s8-gl">Group A — Control</div>
+                            Current flow with legal liquidity disclosure text only. Baseline for activation rate &amp; drop-off.
+                        </div>
+                        <div class="s8-group treat">
+                            <div class="s8-gl">Group B — Treatment</div>
+                            New Liquidity Dashboard in the investment flow. Measure activation, drop-off, and NPS.
+                        </div>
+                    </div>
+                    <div class="s8-note">50/50 split · 4-week run · New KYC completions only · 95% confidence threshold</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S9 — NOT PRIORITIZED ══ -->
+    <div class="slide" id="s9">
+        <div class="s9-wrap">
+            <div class="thread">Before we commit — what did we consciously choose not to build?</div>
+            <h2 class="h2">The initiative we're not building and why</h2>
+            <div class="rule"></div>
+            <div class="s9-grid">
+                <div class="s9-no">
+                    <div class="s9-badge-no">Intentionally Not Prioritized</div>
+                    <div class="s9-no-title">Referral &amp; Social Sharing</div>
+                    <p class="s9-no-sub">Invite friends, earn rewards — a classic growth mechanic.</p>
+                    <p class="s9-no-body">Referral programs feel like compounding growth. But our problem is <strong>activation, not acquisition.</strong> We already have KYC-complete investors who haven't invested a single shekel. Sending more users into a broken funnel just creates a bigger pile of unfunded accounts.<br><br>Unfunded users sharing invites = <strong>wasted CAC, not growth.</strong> Fix the leak first, then scale.</p>
+                </div>
+                <div class="s9-yes">
+                    <div class="s9-badge-yes">We Build This Instead</div>
+                    <div class="s9-yes-title">Liquidity Dashboard</div>
+                    <p class="s9-yes-sub">Works on the pipeline we already have.</p>
+                    <p class="s9-yes-body">No new users, no referral budget, no CAC. The Liquidity Dashboard targets the exact moment investors are deciding — and gives them the one answer they need.<br><br>Even a 20% activation lift on existing KYC-complete users materially moves the +70% capital goal.<br><br><strong>Revisit referrals post-activation</strong> — once the funnel converts, referrals become high-leverage.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S10 — WHY THIS WINS ══ -->
+    <div class="slide" id="s10">
+        <div class="s10-wrap">
+            <div class="thread">Tradeoffs accepted — so why does this actually get us to +70%?</div>
+            <h2 class="h2">The case for this bet</h2>
+            <div class="rule"></div>
+            <div class="s10-list">
+                <div class="s10-pt">
+                    <div class="s10-ico">I</div>
+                    <div>
+                        <div class="s10-title">Liquidity anxiety is the #1 silent killer of first investments in P2P</div>
+                        <div class="s10-body">"What if I need this money?" stops otherwise-ready investors globally. Solving it <strong>unlocks the existing pipeline</strong> — no new acquisition spend required.</div>
+                    </div>
+                </div>
+                <div class="s10-pt">
+                    <div class="s10-ico">II</div>
+                    <div>
+                        <div class="s10-title">We're activating users we already paid to acquire</div>
+                        <div class="s10-body">A <strong>20% lift on KYC-complete activation</strong> materially contributes to the 70% capital goal — without touching CAC or running new campaigns.</div>
+                    </div>
+                </div>
+                <div class="s10-pt">
+                    <div class="s10-ico">III</div>
+                    <div>
+                        <div class="s10-title">Low regulatory risk — we're adding clarity, not removing disclosures</div>
+                        <div class="s10-body">Same legal envelope, better UX. <strong>Significantly lower compliance risk</strong> than alternatives that require new product design.</div>
+                    </div>
+                </div>
+                <div class="s10-pt">
+                    <div class="s10-ico">IV</div>
+                    <div>
+                        <div class="s10-title">MVP ships in 6–8 weeks</div>
+                        <div class="s10-body">Frontend-only dashboard reading existing data. <strong>No core product changes.</strong> Full A/B test results within one quarter.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ S11 — SUMMARY ══ -->
+    <div class="slide" id="s11">
+        <div class="s11-wrap">
+            <h2 class="h2" style="text-align:center;">Three opportunities.<br>One clear bet.</h2>
+            <div class="rule c"></div>
+            <div class="s11-list">
+                <div class="s11-row top">
+                    <div class="s11-n">1</div>
+                    <div class="s11-t"><strong>Liquidity Dashboard</strong> — Replace legal disclaimers with a visual liquidity model. Unblocks the investment decision step. Ships in 6–8 weeks, measurable in 4.</div>
+                </div>
+                <div class="s11-row rest">
+                    <div class="s11-n">2</div>
+                    <div class="s11-t"><strong>Pre-Funnel Social Trust</strong> — Own BTB's narrative on social before prospects reach registration. Low effort, revisit next quarter.</div>
+                </div>
+                <div class="s11-row rest">
+                    <div class="s11-n">3</div>
+                    <div class="s11-t"><strong>Yield Confidence Gap</strong> — Reframe BTB returns vs. alternatives. High value, deferred due to complexity.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav">
+        <button class="nav-btn" onclick="go(-1)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="10,3 5,8 10,13"></polyline></svg>
+        </button>
+        <span class="counter" id="ctr">1 / 11</span>
+        <button class="nav-btn" onclick="go(1)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,3 11,8 6,13"></polyline></svg>
+        </button>
+    </div>
+
+    <script>
+        const TOTAL = 11;
+        let cur = 1;
+
+        const dotsEl = document.getElementById('dots');
+        for (let i = 1; i <= TOTAL; i++) {
+            const d = document.createElement('div');
+            d.className = 'sidebar-dot' + (i === 1 ? ' active' : '');
+            d.onclick = () => goTo(i);
+            dotsEl.appendChild(d);
+        }
+
+        function updateDots() {
+            document.querySelectorAll('.sidebar-dot').forEach((d, i) => d.classList.toggle('active', i + 1 === cur));
+        }
+
+        function goTo(n) {
+            if (n < 1 || n > TOTAL || n === cur) return;
+            document.getElementById('s' + cur).classList.remove('active');
+            document.getElementById('s' + cur).classList.add('exit');
+            const prev = cur;
+            setTimeout(() => document.getElementById('s' + prev).classList.remove('exit'), 420);
+            cur = n;
+            document.getElementById('s' + cur).classList.add('active');
+            document.getElementById('ctr').textContent = cur + ' / ' + TOTAL;
+            document.getElementById('prog').style.width = ((cur - 1) / (TOTAL - 1) * 100) + '%';
+            updateDots();
+        }
+
+        function go(dir) { goTo(cur + dir); }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+            if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+        });
+
+        document.getElementById('prog').style.width = '0%';
+    </script>
+</body>
+</html>
